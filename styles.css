@@ -1,1 +1,6 @@
 .an-settings .setting-item{gap:12px;flex-wrap:wrap}.an-settings .setting-item-info{min-width:160px}.an-settings .setting-item-control{flex-wrap:wrap;max-width:100%}.an-settings input,.an-settings select,.an-settings textarea{max-width:100%}.an-settings textarea{min-height:100px;width:100%}.an-report{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;max-height:65vh;overflow:auto}@media(max-width:600px){.an-settings .setting-item-info,.an-settings .setting-item-control{width:100%;flex-basis:100%;justify-content:flex-start}.an-settings input,.an-settings select{width:100%}}
+.an-journal{max-height:65vh;overflow:auto;overflow-wrap:anywhere}
+.an-journal-entry{padding:10px 0;border-bottom:1px solid var(--background-modifier-border)}
+.an-journal-entry summary{cursor:pointer;font-weight:var(--font-semibold)}
+.an-journal-entry p{margin:8px 0}
+.an-journal-meta{font-size:var(--font-ui-small);color:var(--text-muted)}

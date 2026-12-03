@@ -26,17 +26,18 @@ async function publish({tasks,transport,settings,vault,state,save,guard=async()=
  // Delete the previous representation first: a failed move leaves a retryable gap, never a second reminder.
  for(const kind of ['reminders','calendar'])for(const [url,etag] of indexes[kind]){
   const id=ownId(url);if(!id||protectedIds.has(id))continue;const task=desired.get(id);if(task?.kind===kind){if(url!==href(kind,id)&&!cleanup.some(x=>x.url===url))cleanup.push({url,etag,kind,id});continue;}
-  await guard();await transport.mutation('DELETE',url,undefined,etag);indexes[kind].delete(url);delete state[kind+':'+id];deletes++;changedIds.add(id);await save();log('delete',kind,id);
+  const record=state[kind+':'+id];
+  await guard();await transport.mutation('DELETE',url,undefined,etag);indexes[kind].delete(url);delete state[kind+':'+id];deletes++;changedIds.add(id);await save();log('delete',kind,id,task?'Перенос между коллекциями':'Задача больше не входит в выгрузку',task||record);
  }
  for(const [id,task] of desired){
   const kind=task.kind,url=href(kind,id),etag=indexes[kind].get(url),key=kind+':'+id,hash=semantic(task,settings.timezone,settings.leadMinutes,vault),record=state[key];
   if(etag&&record?.hash===hash&&record.etag===etag){if(record.href!==url){record.href=url;await save();}continue;}
-  if(etag&&record?.hash===hash&&transport.matches&&await transport.matches(url,etag,payloads.get(id))){state[key]={hash,etag,path:task.path,href:url};await save();log('confirmed',kind,id);continue;}
+  if(etag&&transport.matches&&await transport.matches(url,etag,payloads.get(id))){state[key]={hash,etag,path:task.path,href:url};await save();log('confirmed',kind,id,'Версия уже на сервере',task);continue;}
   await guard();const body=payloads.get(id);
   const reason=!etag?'создание':record?.hash!==hash?'изменения в Obsidian':!record.etag?'не была подтверждена версия записи':'изменения на сервере';
-  const nextEtag=await transport.mutation('PUT',url,body,etag);state[key]={hash,etag:nextEtag,path:task.path,href:url};writes++;changedIds.add(id);await save();log('put',kind,id,reason);
+  const nextEtag=await transport.mutation('PUT',url,body,etag);state[key]={hash,etag:nextEtag,path:task.path,href:url};writes++;changedIds.add(id);await save();log(etag?'update':'create',kind,id,reason,task);
  }
- for(const item of cleanup){if(protectedIds.has(item.id)||!indexes[item.kind].has(item.url)||item.url===href(item.kind,item.id)&&desired.get(item.id)?.kind===item.kind)continue;await guard();await transport.mutation('DELETE',item.url,undefined,item.etag);indexes[item.kind].delete(item.url);deletes++;changedIds.add(item.id);log('delete',item.kind,item.id,'выполненная копия или лишняя запись той же задачи');}
+ for(const item of cleanup){if(protectedIds.has(item.id)||!indexes[item.kind].has(item.url)||item.url===href(item.kind,item.id)&&desired.get(item.id)?.kind===item.kind)continue;await guard();await transport.mutation('DELETE',item.url,undefined,item.etag);indexes[item.kind].delete(item.url);deletes++;changedIds.add(item.id);log('delete',item.kind,item.id,'Лишняя копия на сервере',desired.get(item.id));}
  for(const key of Object.keys(state)){const [kind,id]=key.split(':');if(!desired.has(id)&&!protectedIds.has(id)&&!indexes[kind]?.has(href(kind,id)))delete state[key];}
  return {writes,deletes,changed:changedIds.size,issues,selected:desired.size,collections};
 }
